@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body {
+    background: #080B10;
+    color: #C8D0D8;
+    font-family: -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    margin: 0;
+    padding: 20px;
+  }
+  h1 { color: #3DD6D0; font-size: 22px; margin: 0 0 4px; }
+  h2 { color: #3DD6D0; font-size: 17px; margin: 24px 0 8px; }
+  p  { margin: 8px 0; }
+  code { background: #101820; padding: 2px 6px; border-radius: 3px; font-size: 14px; }
+  .sub { color: #556070; font-size: 13px; margin-bottom: 24px; }
+  .eq { background: #101820; padding: 10px 14px; margin: 10px 0; font-family: monospace; font-size: 14px; }
+  ul { padding-left: 20px; }
+  .footer { color: #556070; font-size: 12px; margin-top: 40px; border-top: 1px solid #1A2530; padding-top: 16px; }
+</style>
+</head>
+<body>
+
+<h1>CTT Recorder — White Paper</h1>
+<div class="sub">Phase-domain recording on Android</div>
+
+<h2>1. What this app does</h2>
+<p>
+CTT Recorder captures audio from the device microphone and stores it in a
+custom format that is not PCM. Instead of writing signed integer samples at
+regular time intervals, the app applies a Short-Time Fourier Transform (STFT)
+at capture time and stores the resulting complex spectral coefficients. It
+also computes 24 additional complex-valued projections onto frequencies
+derived from the first 24 non-trivial zeros of the Riemann zeta function.
+</p>
+<p>
+Recordings can be reconstructed to standard WAV on demand. The stored file
+is a numpy-compatible <code>.npz</code> archive and can be opened with
+<code>numpy.load()</code> on any machine with Python.
+</p>
+
+<h2>2. Capture pipeline</h2>
+<p>Audio is captured via <code>AudioRecord</code> at the device's native
+sample rate (typically 48 kHz), stereo, 16-bit PCM. On stop, the samples
+are passed to the encoder:</p>
+<ul>
+  <li>Hann window, 2048 samples, 75% overlap</li>
+  <li>Radix-2 Cooley-Tukey FFT (pure Java, no external library)</li>
+  <li>Complex STFT output, shape <code>[1025][N_frames]</code>, per channel</li>
+</ul>
+
+<h2>3. Riemann projection layer</h2>
+<p>
+The first 24 non-trivial zeros of ζ(s) are scaled geometrically from 30 Hz
+to 20 kHz. For each scaled zero:</p>
+<ul>
+  <li>The nearest STFT bin is identified</li>
+  <li>Its magnitude and phase are recorded across all frames</li>
+  <li>The raw signal is complex-demodulated at the zero frequency</li>
+  <li>Windowed projection energy and phase are stored per frame</li>
+</ul>
+<p>
+These 24 projections are stored as first-class artifacts of the recording,
+alongside the STFT.
+</p>
+
+<h2>4. Storage format</h2>
+<p>
+The <code>.ctt.npz</code> file is a ZIP archive of numpy <code>.npy</code>
+members, all float32 little-endian, written by hand in Java:
+</p>
+<ul>
+  <li><code>real_ch0.npy</code>, <code>imag_ch0.npy</code> — STFT, channel 0</li>
+  <li><code>real_ch1.npy</code>, <code>imag_ch1.npy</code> — STFT, channel 1</li>
+  <li><code>freqs.npy</code>, <code>times.npy</code> — STFT axes</li>
+  <li><code>proj_energy_ch0.npy</code> — per-zero energy, length 24</li>
+  <li><code>proj_binmag_ch0.npy</code>, <code>proj_binphase_ch0.npy</code> — per-zero bin magnitude/phase</li>
+  <li><code>proj_timeenergy_ch0.npy</code> — per-zero time-domain projection energy</li>
+  <li><code>metadata.npy</code> — JSON metadata as UCS-4 string</li>
+</ul>
+
+<h2>5. Reconstruction</h2>
+<p>
+Reconstruction reads the STFT back and applies the inverse STFT via
+overlap-add with a Hann window. The result is peak-normalized and written
+to a standard 44-byte-header WAV file.
+</p>
+
+<h2>6. What this app is not</h2>
+<p>
+It is not a medical device. It is not a professional audio tool. It is a
+research and educational instrument for exploring phase-domain audio
+representation on mobile hardware.
+</p>
+
+<h2>7. Source and license</h2>
+<p>
+GPL-3.0-or-later. Source code available at the project repository.
+</p>
+
+<div class="footer">
+Américo Simões · CTT Research
+</div>
+
+</body>
+</html>

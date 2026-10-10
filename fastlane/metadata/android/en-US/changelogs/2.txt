@@ -1,0 +1,6 @@
+v1.1
+- Fix storage path for modern Android (app-specific Music dir)
+- Drop unused storage permissions
+- allowBackup disabled
+- Package renamed to com.simoesctt.cttrecorder
+- Added white paper button

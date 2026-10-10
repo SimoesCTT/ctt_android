@@ -1,0 +1,20 @@
+CTT Recorder is an Android audio recorder that stores recordings in a custom
+.ctt.npz format. Instead of writing raw PCM samples to disk, it applies a
+Short-Time Fourier Transform at capture time and stores the complex spectral
+coefficients, plus 24 complex-valued projections onto scaled Riemann zeros
+computed from the raw signal.
+
+Recordings can be reconstructed to standard WAV on demand. The .ctt.npz file
+is numpy-compatible and can be read with numpy.load() on any machine with
+Python.
+
+Features:
+- Record stereo audio at the device's native sample rate
+- Encode to .ctt.npz on stop
+- Reconstruct to WAV
+- Import any audio the device can decode
+- Load and play back existing .ctt.npz files
+- Live waveform and 24-bar Riemann projection display
+- No INTERNET permission, no accounts, no ads, no tracking
+
+Research and educational tool.
