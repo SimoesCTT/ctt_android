@@ -14,7 +14,7 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
-      - uses: android-actions/setup-android@v3
+      # ubuntu-latest runner ships the Android SDK (setup-android@v3 failed in CI)
       - run: chmod +x gradlew
       - name: Build APK (unsigned release, debug fallback)
         # No keystore or signing secret is stored in CI. assembleRelease
